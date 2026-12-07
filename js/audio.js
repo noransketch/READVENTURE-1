@@ -49,27 +49,61 @@ export function unlock() {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state === "suspended") ctx.resume();
   } catch (e) { ctx = null; }
+  loadClips();
   apply();
 }
 
-function tones(freqs, type, gain, step) {
-  if (!ctx || !enabled || !unlocked) return;
-  const t0 = ctx.currentTime;
-  freqs.forEach((f, i) => {
-    try {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      const s = t0 + i * step;
-      o.type = type; o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, s);
-      g.gain.exponentialRampToValueAtTime(gain, s + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, s + step * 0.95);
-      o.connect(g).connect(ctx.destination);
-      o.start(s); o.stop(s + step);
-    } catch (e) { /* sound is optional */ }
-  });
+// Answer clips (short MP3 files), decoded once after the first tap.
+const CLIPS = { right: "assets/sfx/correct.mp3", wrong: "assets/sfx/wrong.mp3" };
+const clips = {};
+function loadClips() {
+  if (!ctx) return;
+  for (const k of Object.keys(CLIPS)) {
+    fetch(CLIPS[k]).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b))
+      .then((buf) => { clips[k] = buf; }).catch(() => {});
+  }
+}
+function playClip(k) {
+  if (!ctx || !clips[k]) return false;
+  try {
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = clips[k]; g.gain.value = 0.9;
+    src.connect(g).connect(ctx.destination); src.start();
+    return true;
+  } catch (e) { return false; }
 }
 
-// Correct answer: a short rising chime.
-export function sfxRight() { tones([523.25, 659.25, 783.99], "triangle", 0.25, 0.09); }
-// Wrong answer: a soft, low two-note sound (not a harsh buzzer).
-export function sfxWrong() { tones([196, 165], "sine", 0.18, 0.16); }
+// One sound: a tone that starts at time `at` (seconds from now) and fades out over `len` seconds.
+function note(freq, type, gain, at, len) {
+  const t0 = ctx.currentTime + at;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain, t0 + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+  o.connect(g).connect(ctx.destination);
+  o.start(t0); o.stop(t0 + len + 0.02);
+}
+
+function ready() { return ctx && enabled && unlocked; }
+
+// Correct answer: "tring", a bright bell (two tones that do not match, like a real bell).
+export function sfxRight() {
+  if (!ready()) return;
+  if (playClip("right")) return;
+  try {
+    note(1318.5, "sine", 0.22, 0, 0.9);
+    note(3620, "sine", 0.07, 0, 0.35);
+    note(1318.5 * 2, "sine", 0.05, 0, 0.5);
+  } catch (e) { /* sound is optional */ }
+}
+
+// Wrong answer: "tetot", a short buzzer played twice, falling in pitch.
+export function sfxWrong() {
+  if (!ready()) return;
+  if (playClip("wrong")) return;
+  try {
+    note(260, "square", 0.09, 0, 0.13);
+    note(200, "square", 0.09, 0.17, 0.22);
+  } catch (e) { /* sound is optional */ }
+}
