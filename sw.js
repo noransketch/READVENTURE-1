@@ -1,6 +1,6 @@
 // Offline support: cache the whole app on first visit, then serve from cache.
 // Change VERSION whenever you deploy new content so phones get the update.
-const VERSION = "readventure-v5-world2-pics";
+const VERSION = "readventure-v6-music-sfx";
 const FILES = [
   "./",
   "index.html",
@@ -9,6 +9,8 @@ const FILES = [
   "js/app.js",
   "js/content.js",
   "js/util.js",
+  "js/audio.js",
+  "assets/audio/bgm_home.mp3",
   "js/worlds/w1.js",
   "js/worlds/w2.js",
   "assets/vocab/do_homework.webp",

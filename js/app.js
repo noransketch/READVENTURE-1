@@ -1,6 +1,7 @@
 import * as C from "./content.js";
 import * as W1 from "./worlds/w1.js";
 import * as W2 from "./worlds/w2.js";
+import { setMusic, unlock, sfxRight, sfxWrong } from "./audio.js";
 import {
   loadProgress, saveProgress, clearProgress, DEFAULT_PROGRESS, freshWorld,
   esc, shuffle, pick, speak, stopSpeech, canSpeak, boldMarks, plainStory, tokens,
@@ -102,6 +103,7 @@ function render() {
     `<div class="screen ${enter ? "enter" : ""} ${fresh ? "fresh" : ""}">${html}</div>` +
     (S.tip ? viewTip() : "") +
     (S.sheet ? viewSheet() : "");
+  setMusic(S.screen === "stage" || S.screen === "done" ? "lesson" : "home", S.p.music !== false);
   if (enter) window.scrollTo(0, 0);
   if (enter && S.screen === "worlds") {
     const el = app.querySelector(".walker");
@@ -400,6 +402,7 @@ function viewSheet() {
   <div class="sheet" role="dialog" aria-label="Settings">
     <div class="sheet-h">${T("Settings", "Pengaturan")}<button class="x" data-act="closeSheet" aria-label="Close">${ic("close")}</button></div>
     ${row("toggleID", S.p.showID, "Indonesian help lines", "Baris bantuan bahasa Indonesia")}
+    ${row("toggleMusic", S.p.music !== false, "Music and sound effects", "Musik dan efek suara")}
     ${canSpeak() ? row("toggleSound", S.p.sound, "Read aloud", "Bacakan dengan suara") : ""}
     ${row("toggleUnlock", S.p.unlockAll, "Open all lessons (teacher demo)", "Buka semua pelajaran (demo guru)")}
     <button class="set-row danger" data-act="reset"><span>${S.resetArm ? T("Tap again to delete all progress", "Ketuk lagi untuk menghapus semua progres") : T("Reset progress", "Hapus progres")}</span></button>
@@ -1012,6 +1015,7 @@ const act = {
   openSheet(d) { S.sheet = d.sheet; S.resetArm = false; render(); },
   closeSheet() { S.sheet = null; S.resetArm = false; render(); },
   toggleID() { S.p.showID = !S.p.showID; save(); render(); },
+  toggleMusic() { S.p.music = S.p.music === false; save(); render(); },
   toggleSound() { S.p.sound = !S.p.sound; if (!S.p.sound) stopSpeech(); save(); render(); },
   toggleUnlock() { S.p.unlockAll = !S.p.unlockAll; save(); render(); },
   reset() {
@@ -1030,8 +1034,8 @@ const act = {
   },
   wordPick(d) {
     const r = S.run; const key = r.order[r.i];
-    if (d.k === key) { r.state = "right"; render(); burst(8); sayIfOn(D().WORDS.find((w) => w.key === key).phrase); }
-    else { r.wrong.push(d.k); r.state = "wrong"; render(); }
+    if (d.k === key) { r.state = "right"; sfxRight(); render(); burst(8); sayIfOn(D().WORDS.find((w) => w.key === key).phrase); }
+    else { r.wrong.push(d.k); r.state = "wrong"; sfxWrong(); render(); }
   },
   wordNext() {
     const r = S.run;
@@ -1052,7 +1056,7 @@ const act = {
   readDone() { stopSpeech(); S.tip = null; S.run = { phase: "quiz", i: 0, state: null, wrong: [] }; render(); },
   whoPick(d) {
     const r = S.run; const q = D().STORY.questions[r.i];
-    if (d.k === q.a) { r.state = "right"; render(); burst(8); } else { r.wrong.push(d.k); r.state = "wrong"; render(); }
+    if (d.k === q.a) { r.state = "right"; sfxRight(); render(); burst(8); } else { r.wrong.push(d.k); r.state = "wrong"; sfxWrong(); render(); }
   },
   whoNext() {
     const r = S.run;
@@ -1063,10 +1067,10 @@ const act = {
   // Pairs
   pairTap(d) {
     const r = S.run; const p = D().PAIRS[r.i]; const k = +d.k;
-    if (r.step === "subj") { if (p.subj.includes(k)) { r.step = "verb"; r.bad = null; } else r.bad = k; }
+    if (r.step === "subj") { if (p.subj.includes(k)) { r.step = "verb"; r.bad = null; } else { r.bad = k; sfxWrong(); } }
     else if (r.step === "verb") {
-      if (p.verb.includes(k)) { r.step = "done"; r.bad = null; render(); burst(6); sayIfOn(p.t); return; }
-      r.bad = k;
+      if (p.verb.includes(k)) { r.step = "done"; r.bad = null; sfxRight(); render(); burst(6); sayIfOn(p.t); return; }
+      r.bad = k; sfxWrong();
     }
     render();
   },
@@ -1082,16 +1086,16 @@ const act = {
   pick(d) {
     const r = S.run; const it = r.items[r.i];
     if (d.v === it.a) {
-      r.state = "right";
+      r.state = "right"; sfxRight();
       if (r.results) r.results.push({ ok: !r.missed, r: it.r });
       r.first.push(!r.missed);
       render(); burst(8); sayIfOn(solvedText(it));
-    } else { r.wrong.push(d.v); r.state = "wrong"; r.missed = true; render(); }
+    } else { r.wrong.push(d.v); r.state = "wrong"; sfxWrong(); r.missed = true; render(); }
   },
   fixTap(d) {
     const r = S.run; const it = r.items[r.i]; const k = +d.k;
     if (k === it.w) { r.step = "fix"; r.msgWrongTap = false; r.badTap = null; r.state = null; }
-    else { r.msgWrongTap = true; r.badTap = k; r.missed = true; }
+    else { r.msgWrongTap = true; r.badTap = k; r.missed = true; sfxWrong(); }
     render();
   },
   quizNext() {
@@ -1149,6 +1153,9 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && (S.sheet || S.tip)) { S.sheet = null; S.tip = null; render(); }
 });
 
+// The first tap unlocks sound (phones block audio until the learner taps).
+document.addEventListener("pointerdown", unlock, { capture: true });
+document.addEventListener("keydown", unlock, { capture: true });
 render();
 
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
