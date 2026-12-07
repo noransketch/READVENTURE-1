@@ -11,6 +11,8 @@ const FILES = [
   "js/util.js",
   "js/audio.js",
   "assets/audio/bgm_home.mp3",
+  "assets/sfx/correct.mp3",
+  "assets/sfx/wrong.mp3",
   "js/worlds/w1.js",
   "js/worlds/w2.js",
   "assets/vocab/do_homework.webp",
