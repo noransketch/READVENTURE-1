@@ -2,6 +2,7 @@ import * as C from "./content.js";
 import * as W1 from "./worlds/w1.js";
 import * as W2 from "./worlds/w2.js";
 import { setMusic, unlock, sfxRight, sfxWrong } from "./audio.js";
+const APP_VERSION = "v8";
 import {
   loadProgress, saveProgress, clearProgress, DEFAULT_PROGRESS, freshWorld,
   esc, shuffle, pick, speak, stopSpeech, canSpeak, boldMarks, plainStory, tokens,
@@ -403,9 +404,11 @@ function viewSheet() {
     <div class="sheet-h">${T("Settings", "Pengaturan")}<button class="x" data-act="closeSheet" aria-label="Close">${ic("close")}</button></div>
     ${row("toggleID", S.p.showID, "Indonesian help lines", "Baris bantuan bahasa Indonesia")}
     ${row("toggleMusic", S.p.music !== false, "Music and sound effects", "Musik dan efek suara")}
+    <div class="row"><button class="btn" data-act="testRight">${T("Test: correct sound", "Uji suara benar")}</button><button class="btn" data-act="testWrong">${T("Test: wrong sound", "Uji suara salah")}</button></div>
     ${canSpeak() ? row("toggleSound", S.p.sound, "Read aloud", "Bacakan dengan suara") : ""}
     ${row("toggleUnlock", S.p.unlockAll, "Open all lessons (teacher demo)", "Buka semua pelajaran (demo guru)")}
     <button class="set-row danger" data-act="reset"><span>${S.resetArm ? T("Tap again to delete all progress", "Ketuk lagi untuk menghapus semua progres") : T("Reset progress", "Hapus progres")}</span></button>
+    <p class="fine">READVENTURE ${APP_VERSION}</p>
     <p class="fine">${T("Nothing is sent anywhere. Progress is saved only in this browser.", "Tidak ada data yang dikirim. Progres hanya disimpan di browser ini.")}</p>
   </div>`;
 }
@@ -1015,6 +1018,8 @@ const act = {
   openSheet(d) { S.sheet = d.sheet; S.resetArm = false; render(); },
   closeSheet() { S.sheet = null; S.resetArm = false; render(); },
   toggleID() { S.p.showID = !S.p.showID; save(); render(); },
+  testRight() { sfxRight(); },
+  testWrong() { sfxWrong(); },
   toggleMusic() { S.p.music = S.p.music === false; save(); render(); },
   toggleSound() { S.p.sound = !S.p.sound; if (!S.p.sound) stopSpeech(); save(); render(); },
   toggleUnlock() { S.p.unlockAll = !S.p.unlockAll; save(); render(); },
@@ -1154,10 +1159,14 @@ document.addEventListener("keydown", (e) => {
 });
 
 // The first tap unlocks sound (phones block audio until the learner taps).
-document.addEventListener("pointerdown", unlock, { capture: true });
-document.addEventListener("keydown", unlock, { capture: true });
+for (const ev of ["pointerup", "touchend", "click", "keydown"]) document.addEventListener(ev, unlock, { capture: true });
 render();
 
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  const hadWorker = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (hadWorker && !reloaded) { reloaded = true; location.reload(); }  // a new version took over: show it now
+  });
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }

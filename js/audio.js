@@ -43,10 +43,9 @@ export function setMusic(nextMode, on) {
 
 // Called on the first tap anywhere: lets sound play on phones.
 export function unlock() {
-  if (unlocked) return;
   unlocked = true;
-  try { if (ctx && ctx.state === "suspended") ctx.resume(); } catch (e) { /* optional */ }
-  apply();
+  try { if (ctx && ctx.state !== "running") ctx.resume(); } catch (e) { /* optional */ }
+  apply();  // runs on every tap, so music retries until the browser lets it start
 }
 
 // Answer sounds: the two MP3 clips, always. They are fetched and decoded as soon as the page

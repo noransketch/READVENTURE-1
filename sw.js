@@ -1,6 +1,6 @@
 // Offline support: cache the whole app on first visit, then serve from cache.
 // Change VERSION whenever you deploy new content so phones get the update.
-const VERSION = "readventure-v7-sound-fix";
+const VERSION = "readventure-v8-update-fix";
 const FILES = [
   "./",
   "index.html",
