@@ -1067,7 +1067,7 @@ const act = {
   // Pairs
   pairTap(d) {
     const r = S.run; const p = D().PAIRS[r.i]; const k = +d.k;
-    if (r.step === "subj") { if (p.subj.includes(k)) { r.step = "verb"; r.bad = null; } else { r.bad = k; sfxWrong(); } }
+    if (r.step === "subj") { if (p.subj.includes(k)) { r.step = "verb"; r.bad = null; sfxRight(); } else { r.bad = k; sfxWrong(); } }
     else if (r.step === "verb") {
       if (p.verb.includes(k)) { r.step = "done"; r.bad = null; sfxRight(); render(); burst(6); sayIfOn(p.t); return; }
       r.bad = k; sfxWrong();
@@ -1094,7 +1094,7 @@ const act = {
   },
   fixTap(d) {
     const r = S.run; const it = r.items[r.i]; const k = +d.k;
-    if (k === it.w) { r.step = "fix"; r.msgWrongTap = false; r.badTap = null; r.state = null; }
+    if (k === it.w) { r.step = "fix"; r.msgWrongTap = false; r.badTap = null; r.state = null; sfxRight(); }
     else { r.msgWrongTap = true; r.badTap = k; r.missed = true; sfxWrong(); }
     render();
   },
